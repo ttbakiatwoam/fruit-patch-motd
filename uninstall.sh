@@ -9,6 +9,15 @@ DEST="$HOME/.local/share/fruit-patch-motd"
 BEGIN_MARKER="# BEGIN FRUIT PATCH MOTD"
 END_MARKER="# END FRUIT PATCH MOTD"
 
+# Refuse mismatched or nested markers rather than damaging user configuration.
+check_markers() {
+    awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+        $0 == begin { if (inside) bad=1; inside=1; count++ }
+        $0 == end { if (!inside) bad=1; inside=0 }
+        END { exit (bad || inside || count > 1) }
+    ' "$1"
+}
+
 # Remove only the login block installed by Fruit Patch.
 for profile in \
     "$HOME/.bash_profile" \
@@ -18,15 +27,13 @@ for profile in \
 do
     [[ -f "$profile" ]] || continue
 
+    if ! check_markers "$profile"; then
+        echo "Malformed managed block in $profile; manual review required." >&2
+        exit 1
+    fi
+
     if grep -Fxq "$BEGIN_MARKER" "$profile"; then
-
-        if ! grep -Fxq "$END_MARKER" "$profile"; then
-            echo "Incomplete managed block in $profile."
-            echo "Manual review required."
-            exit 1
-        fi
-
-        backup="$profile.fruit-patch-backup-$(date +%Y%m%dT%H%M%S)"
+        backup="$(mktemp "$profile.fruit-patch-backup-$(date +%Y%m%dT%H%M%S).XXXXXX")"
         cp -p "$profile" "$backup"
 
         temp="$(mktemp)"
