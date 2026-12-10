@@ -9,7 +9,7 @@ jobs:
   validate:
     # Never run public pull request code on a Home Lab runner.
     if: github.repository == 'ttbakiatwoam/fruit-patch-motd' && github.ref == 'refs/heads/master'
-    runs-on: kluster-linux-arm64
+    runs-on: kluster-personal-arm64
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
