@@ -67,19 +67,19 @@ Date: 2026-12-10
 - Standalone uninstaller regression tests: PASS
 - Bash and Zsh profile tests: PASS
 - Original Ansible playbook syntax validation: PASS
-- Updated Ansible playbooks: syntax checks passed for configure and remove; functional testing of the standalone repository playbooks remains pending.
+- Updated Ansible playbooks: syntax checks and functional installation/removal passed inside a disposable ARM64 Kubernetes runner.
 - Updated standalone regression tests and all 14 demo layout checks: PASS
 - Full validation on the self-hosted ARM64 runner: PASS ([run 48651132516](https://github.com/ttbakiatwoam/fruit-patch-motd/actions/runs/48651132516)).
 - Screenshot regeneration: PASS (14 individual demo images and the artwork gallery; existing committed screenshots were preserved).
+- Functional Ansible validation: PASS ([run 48651554243](https://github.com/ttbakiatwoam/fruit-patch-motd/actions/runs/48651554243)). Installation, zero-change reinstallation, removal of the managed login hook, retention of shared files, and unchanged distribution MOTD component names, modes and symlink targets were verified.
 
 ## Testing Limitations
 
 The Zsh regression test validates profile installation
 and removal, not a live interactive Zsh SSH session.
 
-The public Ansible playbooks require separate
-functional deployment testing.
+The public Ansible playbooks were functionally tested on localhost within an ephemeral Linux ARM64 runner. This does not constitute testing every distribution or a live SSH deployment of the standalone repository playbooks.
 
 ## GitHub Actions
 
-The validation workflow is triggered by pushes to master or manually dispatched from master on the maintainer-controlled runner label `kluster-personal-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately. The ephemeral runner installs FIGlet, Pillow, Ansible, Zsh and DejaVu fonts before running all checks; missing dependencies now fail validation instead of skipping checks.
+The validation workflow is triggered by pushes to master or manually dispatched from master on the maintainer-controlled runner label `kluster-personal-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately. The ephemeral runner installs FIGlet, Pillow, Ansible, Zsh and DejaVu fonts before running all checks; missing dependencies now fail validation instead of skipping checks. A guarded localhost deployment test also runs inside the disposable Kubernetes runner.
