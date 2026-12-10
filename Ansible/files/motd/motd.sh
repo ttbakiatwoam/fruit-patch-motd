@@ -52,7 +52,7 @@ case "$theme" in
     drupe|peach|plum)
         border=$'\033[34m'
         group="Drupes"
-        case "$machine" in
+        case "$theme" in
             drupe) fruit=$'\033[38;5;179m' ;;
             peach) fruit=$'\033[38;5;216m' ;;
             plum)  fruit=$'\033[38;5;135m' ;;
@@ -76,8 +76,10 @@ case "$machine" in
         role="Control Plane" ;;
     diogenes|pomegranate)
         role="AI Compute" ;;
-    *)
+    fuji|gala|roma|brandywine|navel|tangerine|peach|plum)
         role="Worker" ;;
+    *)
+        role="Server" ;;
 esac
 
 # Optional overrides for custom infrastructure profiles.
@@ -117,15 +119,6 @@ center() {
         "$right" '' "$border" "$reset"
 }
 
-statline() {
-    local label="$1"
-    local value="${2:0:60}"
-
-    printf '%s┃%s  %s%-15s%s %-60s%s┃%s\n' \
-        "$border" "$reset" "$yellow" "$label" \
-        "$reset" "$value" "$border" "$reset"
-}
-
 temperature() {
     local zone type value
 
@@ -160,28 +153,8 @@ ip_address=$(ip -4 route get 1.1.1.1 2>/dev/null |
     awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' |
     head -1)
 
-memory=$(free -m | awk '
-    NR==2 {
-        printf "Total: %sMB, Used: %sMB, Available: %sMB",
-        $2,$3,$7
-    }')
-
-storage=$(df -h "$HOME" | awk '
-    NR==2 {
-        printf "Total: %s, Used: %s, Free: %s (%s used)",
-        $2,$3,$4,$5
-    }')
-
-last_login=$(last -w "$me" --time-format iso 2>/dev/null |
-    awk 'NF && $1 != "wtmp" {n++; if(n==2) {print; exit}}')
-
-os_name=$(awk -F= '/^PRETTY_NAME=/ {
-    gsub(/"/,"",$2); print $2
-}' /etc/os-release)
-
 fi
 
-# Header
 # Compact side-by-side header
 horizontal '┏' '┓'
 
@@ -227,7 +200,6 @@ done
 center "Welcome back, $me to $machine" "$cyan"
 center "$(date '+%A, %d %B %Y, %T')" "$cyan"
 
-# System statistics
 # Compact two-column statistics
 
 pair() {

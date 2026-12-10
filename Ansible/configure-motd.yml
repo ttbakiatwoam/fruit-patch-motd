@@ -9,6 +9,13 @@
     motd_dir: /usr/local/share/fruit-patch/motd
 
   tasks:
+    - name: Verify supported platform and login shell
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == "Debian"
+          - (ansible_facts.user_shell | basename) == "bash"
+        fail_msg: Use the standalone installer for Zsh; Ansible requires Debian-family Linux and Bash.
+
     - name: Install FIGlet
       become: true
       ansible.builtin.apt:
@@ -50,28 +57,19 @@
     # Preserve distribution-managed MOTD and security notifications.
     # Administrators may configure those separately if desired.
 
-    - name: Enable Fruit Patch MOTD for interactive SSH
+    # Remove the legacy hook so .bashrc is never sourced twice.
+    - name: Inspect existing Bash configuration
+      ansible.builtin.stat:
+        path: "{{ home }}/.bashrc"
+      register: bashrc
+
+    - name: Remove legacy managed Bash hook
       ansible.builtin.blockinfile:
         path: "{{ home }}/.bashrc"
-        create: true
-        backup: true
         marker: "# {mark} ANSIBLE MANAGED FRUIT PATCH MOTD"
-        insertbefore: BOF
-        block: |
-          if [[ $- == *i* && -n "${SSH_CONNECTION:-}" ]] &&
-             shopt -q login_shell &&
-             [[ -z "${FRUIT_PATCH_MOTD_SHOWN:-}" ]]; then
-              export FRUIT_PATCH_MOTD_SHOWN=1
-              /bin/bash /usr/local/share/fruit-patch/motd/motd.sh
-          fi
-
-    - name: Validate Bash configuration
-      ansible.builtin.command:
-        argv:
-          - /bin/bash
-          - -n
-          - "{{ home }}/.bashrc"
-      changed_when: false
+        state: absent
+        backup: true
+      when: bashrc.stat.exists
 
     - name: Identify active Bash login profile
       ansible.builtin.shell: |
@@ -92,8 +90,13 @@
         backup: true
         marker: "# {mark} FRUIT PATCH MOTD LOGIN"
         block: |
-          if [ -n "${BASH_VERSION:-}" ] &&
-             [ -r "$HOME/.bashrc" ] &&
-             [ -z "${FRUIT_PATCH_MOTD_SHOWN:-}" ]; then
-              . "$HOME/.bashrc"
-          fi
+          case "$-" in
+              *i*)
+                  if [ -n "${SSH_TTY:-}" ] &&
+                     [ -z "${FRUIT_PATCH_MOTD_SHOWN:-}" ] &&
+                     [ -x /usr/local/share/fruit-patch/motd/motd.sh ]; then
+                      export FRUIT_PATCH_MOTD_SHOWN=1
+                      /bin/bash /usr/local/share/fruit-patch/motd/motd.sh
+                  fi
+                  ;;
+          esac

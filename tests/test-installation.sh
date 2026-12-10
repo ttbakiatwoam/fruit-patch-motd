@@ -46,6 +46,9 @@ for shell in bash zsh; do
     printf '%s\n' 'Custom artwork' > "$dest/artwork/custom.txt"
     printf '%s\n' 'Modified artwork' > "$dest/artwork/fuji.txt"
 
+    bash "$ROOT/install.sh"
+    grep -Fxq "Modified artwork" "$dest/artwork/fuji.txt"
+    bash "$ROOT/uninstall.sh"
     bash "$ROOT/uninstall.sh"
 
     test ! -e "$dest/motd.sh"
@@ -63,5 +66,21 @@ for shell in bash zsh; do
 
     echo "PASS: $shell installation and removal"
 done
+
+# Reject malformed markers without changing the existing file.
+export HOME="$SANDBOX/malformed"
+export SHELL=/bin/bash
+mkdir -p "$HOME"
+printf '%s\n' '# BEGIN FRUIT PATCH MOTD' 'keep me' > "$HOME/.profile"
+cp "$HOME/.profile" "$HOME/original"
+if bash "$ROOT/install.sh"; then
+    echo "ERROR: Installer accepted malformed markers"
+    exit 1
+fi
+if bash "$ROOT/uninstall.sh"; then
+    echo "ERROR: Uninstaller accepted malformed markers"
+    exit 1
+fi
+cmp "$HOME/.profile" "$HOME/original"
 
 echo "PASS: All installation regression tests"

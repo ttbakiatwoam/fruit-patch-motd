@@ -20,7 +20,8 @@ if (( BASH_VERSINFO[0] < 4 )); then
 fi
 
 # Determine the user's login shell.
-case "${SHELL##*/}" in
+login_shell="${SHELL:-}"
+case "${login_shell##*/}" in
     bash)
         PROFILE="$HOME/.profile"
 
@@ -52,6 +53,20 @@ if [[ ! -f "$SOURCE/Ansible/files/motd/motd.sh" ]]; then
     exit 1
 fi
 
+# Refuse mismatched or nested markers rather than damaging user configuration.
+check_markers() {
+    awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
+        $0 == begin { if (inside) bad=1; inside=1; count++ }
+        $0 == end { if (!inside) bad=1; inside=0 }
+        END { exit (bad || inside || count > 1) }
+    ' "$1"
+}
+
+if [[ -f "$PROFILE" ]] && ! check_markers "$PROFILE"; then
+    echo "Malformed managed block in $PROFILE; manual review required." >&2
+    exit 1
+fi
+
 # Install the engine and bundled artwork.
 mkdir -p "$DEST/artwork"
 
@@ -60,7 +75,10 @@ install -m 755 \
     "$DEST/motd.sh"
 
 for artwork in "$SOURCE/Ansible/files/motd/artwork/"*.txt; do
-    install -m 644 "$artwork" "$DEST/artwork/"
+    installed="$DEST/artwork/$(basename "$artwork")"
+    if [[ ! -e "$installed" && ! -L "$installed" ]]; then
+        install -m 644 "$artwork" "$installed"
+    fi
 done
 
 mkdir -p "$(dirname "$PROFILE")"
@@ -69,8 +87,8 @@ touch "$PROFILE"
 # Preserve existing configuration and avoid duplicate entries.
 if ! grep -Fxq "$BEGIN_MARKER" "$PROFILE"; then
 
-    cp -p "$PROFILE" \
-        "$PROFILE.fruit-patch-backup-$(date +%Y%m%dT%H%M%S)"
+    backup="$(mktemp "$PROFILE.fruit-patch-backup-$(date +%Y%m%dT%H%M%S).XXXXXX")"
+    cp -p "$PROFILE" "$backup"
 
     cat >> "$PROFILE" <<'EOF'
 

@@ -15,9 +15,22 @@ A lightweight, colorful, dynamic Message of the Day for Linux servers, Home Labs
 - Ansible deployment
 - No network requests during MOTD rendering
 
+## Quick start
+
+On Linux, clone the repository and invoke the installer with Bash:
+
+```bash
+git clone https://github.com/ttbakiatwoam/fruit-patch-motd.git
+cd fruit-patch-motd
+bash install.sh
+```
+
+Reconnect over SSH. No root permission is required for the standalone installer.
+Install FIGlet for large ASCII titles; it is optional. For fleet deployments, see the [Ansible guide](docs/INSTALLATION.md) and [example inventory](examples/inventory.yml).
+
 ## Licensing
 
-Free for personal, noncommercial Home Lab use. Commercial use requires a paid license.
+Free for personal, noncommercial Home Lab use under the [At Two Am Home Lab License](LICENSE). Commercial use requires a separate paid license; see [commercial licensing](COMMERCIAL-LICENSE.md). This is source-available software, not OSI open-source software. Donations are optional and do not grant commercial rights.
 
 ## Support the Project
 
