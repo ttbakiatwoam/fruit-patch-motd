@@ -1,4 +1,3 @@
-
 # Installation
 
 ## Requirements
@@ -27,7 +26,8 @@ bash install.sh
 
 Reconnect via SSH to display the MOTD.
 
-The standalone installer operates without root privileges
+The standalone installer preserves existing artwork on repeat installation.
+It operates without root privileges
 and preserves the user's existing login shell.
 
 ### Optional Ubuntu/Debian Dependencies
@@ -38,7 +38,7 @@ sudo apt install figlet lm-sensors pciutils
 
 ## Ansible Installation
 
-Create an inventory containing your Linux hosts.
+Copy [the example inventory](../examples/inventory.yml) and replace its documentation-only address and username. The Ansible playbook supports Debian-family Linux with Bash login shells. Zsh users should use the standalone installer.
 
 ```bash
 ansible-playbook -i inventory.yml Ansible/configure-motd.yml
