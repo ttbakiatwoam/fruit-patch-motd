@@ -40,6 +40,14 @@ ansible-playbook Ansible/configure-motd.yml --syntax-check
 ansible-playbook Ansible/remove-motd.yml --syntax-check
 ```
 
+## Layout regression test (no additional Python dependencies)
+
+```bash
+python3 tests/test-layout.py
+```
+
+All 14 demo profiles are checked, including Pomegranate's approved title wrapping.
+
 ## Screenshot and Layout Validation
 
 ```bash
@@ -58,7 +66,9 @@ Date: 2026-12-10
 - Standalone installer regression tests: PASS
 - Standalone uninstaller regression tests: PASS
 - Bash and Zsh profile tests: PASS
-- Ansible playbook syntax validation: PASS
+- Original Ansible playbook syntax validation: PASS
+- Updated playbooks: YAML parsing passed; functional deployment and Ansible syntax check pending.
+- Updated standalone regression tests and all 14 demo layout checks: PASS
 
 ## Testing Limitations
 
@@ -67,3 +77,7 @@ and removal, not a live interactive Zsh SSH session.
 
 The public Ansible playbooks require separate
 functional deployment testing.
+
+## GitHub Actions
+
+The validation workflow is manually dispatched from master on the maintainer-controlled runner label `kluster-linux-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately.
