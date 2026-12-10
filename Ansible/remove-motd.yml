@@ -9,12 +9,18 @@
     motd_dir: /usr/local/share/fruit-patch/motd
 
   tasks:
+    - name: Inspect Bash configuration
+      ansible.builtin.stat:
+        path: "{{ home }}/.bashrc"
+      register: bashrc
+
     - name: Remove managed Bash MOTD configuration
       ansible.builtin.blockinfile:
         path: "{{ home }}/.bashrc"
         marker: "# {mark} ANSIBLE MANAGED FRUIT PATCH MOTD"
         state: absent
         backup: true
+      when: bashrc.stat.exists
 
     - name: Inspect Bash login profiles
       ansible.builtin.stat:
