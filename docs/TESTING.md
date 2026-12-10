@@ -67,8 +67,10 @@ Date: 2026-12-10
 - Standalone uninstaller regression tests: PASS
 - Bash and Zsh profile tests: PASS
 - Original Ansible playbook syntax validation: PASS
-- Updated playbooks: YAML parsing passed; functional deployment and Ansible syntax check pending.
+- Updated Ansible playbooks: syntax checks passed for configure and remove; functional testing of the standalone repository playbooks remains pending.
 - Updated standalone regression tests and all 14 demo layout checks: PASS
+- Full validation on the self-hosted ARM64 runner: PASS ([run 48651132516](https://github.com/ttbakiatwoam/fruit-patch-motd/actions/runs/48651132516)).
+- Screenshot regeneration: PASS (14 individual demo images and the artwork gallery; existing committed screenshots were preserved).
 
 ## Testing Limitations
 
@@ -80,4 +82,4 @@ functional deployment testing.
 
 ## GitHub Actions
 
-The validation workflow is triggered by pushes to master or manually dispatched from master on the maintainer-controlled runner label `kluster-personal-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately.
+The validation workflow is triggered by pushes to master or manually dispatched from master on the maintainer-controlled runner label `kluster-personal-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately. The ephemeral runner installs FIGlet, Pillow, Ansible, Zsh and DejaVu fonts before running all checks; missing dependencies now fail validation instead of skipping checks.
