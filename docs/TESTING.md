@@ -80,4 +80,4 @@ functional deployment testing.
 
 ## GitHub Actions
 
-The validation workflow is manually dispatched from master on the maintainer-controlled runner label `kluster-linux-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately.
+The validation workflow is triggered by pushes to master or manually dispatched from master on the maintainer-controlled runner label `kluster-linux-arm64`. It does not run automatically on public pull requests. Runner access must be configured separately.
