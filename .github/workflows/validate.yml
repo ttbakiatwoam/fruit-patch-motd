@@ -36,3 +36,39 @@ jobs:
           ansible-playbook Ansible/remove-motd.yml --syntax-check
       - name: Reproduce screenshots in the disposable checkout
         run: python3 scripts/render-screenshots.py
+      - name: Exercise Ansible installation and removal in the ephemeral runner
+        shell: bash
+        run: |
+          # Never perform this localhost installation on a persistent machine.
+          test -n "${KUBERNETES_SERVICE_HOST:-}"
+          test "${RUNNER_NAME#kluster-personal-arm64-runner-}" != "$RUNNER_NAME"
+          profile="$HOME/.profile"
+          for candidate in .bash_profile .bash_login .profile; do
+            if [ -r "$HOME/$candidate" ]; then
+              profile="$HOME/$candidate"
+              break
+            fi
+          done
+          snapshot_notifications() {
+            if [ -d /etc/update-motd.d ]; then
+              find /etc/update-motd.d -maxdepth 1 -printf '%f %m %l\n' | sort
+            fi
+          }
+          snapshot_notifications > "$RUNNER_TEMP/motd-notifications-before"
+          ansible-playbook -i localhost, -c local Ansible/configure-motd.yml
+          test -x /usr/local/share/fruit-patch/motd/motd.sh
+          grep -Fx '# BEGIN FRUIT PATCH MOTD LOGIN' "$profile"
+          bash /usr/local/share/fruit-patch/motd/motd.sh --demo pomegranate > "$RUNNER_TEMP/motd-demo"
+          grep -F 'Welcome back, demo to pomegranate' "$RUNNER_TEMP/motd-demo"
+          ansible-playbook -i localhost, -c local Ansible/configure-motd.yml > "$RUNNER_TEMP/motd-reinstall"
+          cat "$RUNNER_TEMP/motd-reinstall"
+          grep -E 'changed=0.*unreachable=0.*failed=0' "$RUNNER_TEMP/motd-reinstall"
+          ansible-playbook -i localhost, -c local Ansible/remove-motd.yml
+          if grep -Fq '# BEGIN FRUIT PATCH MOTD LOGIN' "$profile"; then
+            echo "Managed login hook was not removed" >&2
+            exit 1
+          fi
+          test -x /usr/local/share/fruit-patch/motd/motd.sh
+          snapshot_notifications > "$RUNNER_TEMP/motd-notifications-after"
+          diff -u "$RUNNER_TEMP/motd-notifications-before" "$RUNNER_TEMP/motd-notifications-after"
+          echo "PASS: Ansible installation, idempotency, removal and notification preservation"
