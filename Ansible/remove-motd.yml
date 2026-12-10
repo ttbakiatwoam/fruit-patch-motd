@@ -1,0 +1,43 @@
+---
+- name: Remove Fruit Patch MOTD integration
+  hosts: all
+  gather_facts: true
+  become: false
+
+  vars:
+    home: "{{ ansible_facts.user_dir }}"
+    motd_dir: /usr/local/share/fruit-patch/motd
+
+  tasks:
+    - name: Remove managed Bash MOTD configuration
+      ansible.builtin.blockinfile:
+        path: "{{ home }}/.bashrc"
+        marker: "# {mark} ANSIBLE MANAGED FRUIT PATCH MOTD"
+        state: absent
+        backup: true
+
+    - name: Inspect Bash login profiles
+      ansible.builtin.stat:
+        path: "{{ home }}/{{ item }}"
+      loop:
+        - .bash_profile
+        - .bash_login
+        - .profile
+      register: login_profiles
+
+    - name: Remove managed login initialization
+      ansible.builtin.blockinfile:
+        path: "{{ item.stat.path }}"
+        marker: "# {mark} FRUIT PATCH MOTD LOGIN"
+        state: absent
+        backup: true
+      loop: "{{ login_profiles.results }}"
+      when: item.stat.exists
+
+    - name: Report removal
+      ansible.builtin.debug:
+        msg:
+          - "Fruit Patch MOTD login integration removed."
+          - "Existing shell configurations preserved."
+          - "Shared MOTD engine and artwork retained at {{ motd_dir }}."
+          - "Distribution-managed notifications unchanged."

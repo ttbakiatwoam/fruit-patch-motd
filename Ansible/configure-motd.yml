@@ -1,0 +1,99 @@
+---
+- name: Configure Fruit Patch MOTD
+  hosts: all
+  gather_facts: true
+  become: false
+
+  vars:
+    home: "{{ ansible_facts.user_dir }}"
+    motd_dir: /usr/local/share/fruit-patch/motd
+
+  tasks:
+    - name: Install FIGlet
+      become: true
+      ansible.builtin.apt:
+        name: figlet
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Create MOTD directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ motd_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install MOTD engine
+      become: true
+      ansible.builtin.copy:
+        src: files/motd/motd.sh
+        dest: "{{ motd_dir }}/motd.sh"
+        owner: root
+        group: root
+        mode: "0755"
+        backup: true
+        validate: /bin/bash -n %s
+
+    - name: Install ASCII artwork
+      become: true
+      ansible.builtin.copy:
+        src: files/motd/artwork/
+        dest: "{{ motd_dir }}/artwork/"
+        owner: root
+        group: root
+        mode: "0644"
+        directory_mode: "0755"
+
+    # Preserve distribution-managed MOTD and security notifications.
+    # Administrators may configure those separately if desired.
+
+    - name: Enable Fruit Patch MOTD for interactive SSH
+      ansible.builtin.blockinfile:
+        path: "{{ home }}/.bashrc"
+        create: true
+        backup: true
+        marker: "# {mark} ANSIBLE MANAGED FRUIT PATCH MOTD"
+        insertbefore: BOF
+        block: |
+          if [[ $- == *i* && -n "${SSH_CONNECTION:-}" ]] &&
+             shopt -q login_shell &&
+             [[ -z "${FRUIT_PATCH_MOTD_SHOWN:-}" ]]; then
+              export FRUIT_PATCH_MOTD_SHOWN=1
+              /bin/bash /usr/local/share/fruit-patch/motd/motd.sh
+          fi
+
+    - name: Validate Bash configuration
+      ansible.builtin.command:
+        argv:
+          - /bin/bash
+          - -n
+          - "{{ home }}/.bashrc"
+      changed_when: false
+
+    - name: Identify active Bash login profile
+      ansible.builtin.shell: |
+        for file in .bash_profile .bash_login .profile; do
+          if [ -r "$HOME/$file" ]; then
+            printf '%s\n' "$HOME/$file"
+            exit 0
+          fi
+        done
+        printf '%s\n' "$HOME/.profile"
+      register: motd_login_profile
+      changed_when: false
+
+    - name: Ensure Bash login initializes MOTD
+      ansible.builtin.blockinfile:
+        path: "{{ motd_login_profile.stdout }}"
+        create: true
+        backup: true
+        marker: "# {mark} FRUIT PATCH MOTD LOGIN"
+        block: |
+          if [ -n "${BASH_VERSION:-}" ] &&
+             [ -r "$HOME/.bashrc" ] &&
+             [ -z "${FRUIT_PATCH_MOTD_SHOWN:-}" ]; then
+              . "$HOME/.bashrc"
+          fi
