@@ -1,0 +1,23 @@
+name: Validate MOTD
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    # Never run public pull request code on a Home Lab runner.
+    if: github.repository == 'ttbakiatwoam/fruit-patch-motd' && github.ref == 'refs/heads/master'
+    runs-on: kluster-linux-arm64
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bash syntax and regression tests
+        run: |
+          for script in install.sh uninstall.sh tests/test-installation.sh Ansible/files/motd/motd.sh; do
+            bash -n "$script"
+          done
+          bash tests/test-installation.sh
+      - name: Validate demo layout
+        run: python3 tests/test-layout.py
