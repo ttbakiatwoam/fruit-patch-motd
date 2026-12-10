@@ -1,6 +1,8 @@
 name: Validate MOTD
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
 permissions:
   contents: read
 jobs:
@@ -21,3 +23,18 @@ jobs:
           bash tests/test-installation.sh
       - name: Validate demo layout
         run: python3 tests/test-layout.py
+      - name: Ansible syntax check when installed
+        run: |
+          if command -v ansible-playbook >/dev/null; then
+            ansible-playbook Ansible/configure-motd.yml --syntax-check
+            ansible-playbook Ansible/remove-motd.yml --syntax-check
+          else
+            echo "Ansible not installed; syntax checks skipped"
+          fi
+      - name: Reproduce screenshots when dependencies are installed
+        run: |
+          if command -v figlet >/dev/null && python3 -c 'import PIL'; then
+            python3 scripts/render-screenshots.py
+          else
+            echo "FIGlet or Pillow not installed; keeping committed screenshots"
+          fi
