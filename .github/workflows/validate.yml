@@ -10,11 +10,18 @@ jobs:
     # Never run public pull request code on a Home Lab runner.
     if: github.repository == 'ttbakiatwoam/fruit-patch-motd' && github.ref == 'refs/heads/master'
     runs-on: kluster-personal-arm64
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Install validation dependencies in the ephemeral runner
+        run: |
+          sudo -n apt-get update
+          sudo -n apt-get install -y --no-install-recommends figlet python3-pil ansible-core fonts-dejavu-core zsh
+          command -v figlet
+          command -v ansible-playbook
+          python3 -c 'import PIL'
       - name: Bash syntax and regression tests
         run: |
           for script in install.sh uninstall.sh tests/test-installation.sh Ansible/files/motd/motd.sh; do
@@ -23,18 +30,9 @@ jobs:
           bash tests/test-installation.sh
       - name: Validate demo layout
         run: python3 tests/test-layout.py
-      - name: Ansible syntax check when installed
+      - name: Ansible syntax checks
         run: |
-          if command -v ansible-playbook >/dev/null; then
-            ansible-playbook Ansible/configure-motd.yml --syntax-check
-            ansible-playbook Ansible/remove-motd.yml --syntax-check
-          else
-            echo "Ansible not installed; syntax checks skipped"
-          fi
-      - name: Reproduce screenshots when dependencies are installed
-        run: |
-          if command -v figlet >/dev/null && python3 -c 'import PIL'; then
-            python3 scripts/render-screenshots.py
-          else
-            echo "FIGlet or Pillow not installed; keeping committed screenshots"
-          fi
+          ansible-playbook Ansible/configure-motd.yml --syntax-check
+          ansible-playbook Ansible/remove-motd.yml --syntax-check
+      - name: Reproduce screenshots in the disposable checkout
+        run: python3 scripts/render-screenshots.py
